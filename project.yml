@@ -1,0 +1,45 @@
+name: CurrencyWidget
+options:
+  bundleIdPrefix: com.dsuess
+  deploymentTarget:
+    macOS: "14.0"
+  xcodeVersion: "16.0"
+
+settings:
+  base:
+    SWIFT_VERSION: "5"
+
+targets:
+  CurrencyWidget:
+    type: application
+    platform: macOS
+    sources:
+      - path: CurrencyWidget
+      - path: Shared
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.dsuess.CurrencyWidget
+        INFOPLIST_FILE: CurrencyWidget/Info.plist
+        CODE_SIGN_ENTITLEMENTS: CurrencyWidget/CurrencyWidget.entitlements
+        PRODUCT_NAME: CurrencyWidget
+        MARKETING_VERSION: "1.0.0"
+        CURRENT_PROJECT_VERSION: "1"
+
+  RateWidgetExtension:
+    type: app-extension
+    platform: macOS
+    sources:
+      - path: RateWidgetExtension
+      - path: Shared
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.dsuess.CurrencyWidget.RateWidgetExtension
+        INFOPLIST_FILE: RateWidgetExtension/Info.plist
+        CODE_SIGN_ENTITLEMENTS: RateWidgetExtension/RateWidgetExtension.entitlements
+        PRODUCT_NAME: RateWidgetExtension
+        MARKETING_VERSION: "1.0.0"
+        CURRENT_PROJECT_VERSION: "1"
+    dependencies:
+      - target: CurrencyWidget
+        embed: false
+        link: false

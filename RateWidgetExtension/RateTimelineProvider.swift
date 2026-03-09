@@ -1,43 +1,41 @@
+import AppIntents
 import WidgetKit
 
-struct RateTimelineProvider: TimelineProvider {
+struct RateTimelineProvider: AppIntentTimelineProvider {
     typealias Entry = RateEntry
+    typealias Intent = RateConfigurationIntent
 
     func placeholder(in context: Context) -> RateEntry {
         .placeholder
     }
 
-    func getSnapshot(in context: Context, completion: @escaping (RateEntry) -> Void) {
+    func snapshot(for configuration: RateConfigurationIntent, in context: Context) async -> RateEntry {
         if context.isPreview {
-            completion(.placeholder)
-            return
+            return .placeholder
         }
-        fetchEntry(completion: completion)
+        return await fetchEntry(for: configuration)
     }
 
-    func getTimeline(in context: Context, completion: @escaping (Timeline<RateEntry>) -> Void) {
-        fetchEntry { entry in
-            let nextUpdate = Calendar.current.date(byAdding: .hour, value: 1, to: entry.date)!
-            let timeline = Timeline(entries: [entry], policy: .after(nextUpdate))
-            completion(timeline)
-        }
+    func timeline(for configuration: RateConfigurationIntent, in context: Context) async -> Timeline<RateEntry> {
+        let entry = await fetchEntry(for: configuration)
+        let nextUpdate = Calendar.current.date(byAdding: .hour, value: 1, to: entry.date)!
+        return Timeline(entries: [entry], policy: .after(nextUpdate))
     }
 
-    private func fetchEntry(completion: @escaping (RateEntry) -> Void) {
-        Task {
-            do {
-                let response = try await ExchangeRateService.fetchRates()
-                let rates = response.rates
-                    .map { CurrencyRate(code: $0.key, rate: $0.value) }
-                    .sorted { $0.code < $1.code }
-                RateCache.save(rates)
-                let entry = RateEntry(date: .now, base: response.base, rates: rates)
-                completion(entry)
-            } catch {
-                let cached = RateCache.load() ?? RateEntry.placeholder.rates
-                let entry = RateEntry(date: .now, base: "EUR", rates: cached)
-                completion(entry)
-            }
+    private func fetchEntry(for configuration: RateConfigurationIntent) async -> RateEntry {
+        let base = configuration.resolvedBase
+        let symbols = configuration.resolvedTargets
+
+        do {
+            let response = try await ExchangeRateService.fetchRates(base: base, symbols: symbols)
+            let rates = response.rates
+                .map { CurrencyRate(code: $0.key, rate: $0.value) }
+                .sorted { $0.code < $1.code }
+            RateCache.save(rates)
+            return RateEntry(date: .now, base: response.base, rates: rates)
+        } catch {
+            let cached = RateCache.load() ?? RateEntry.placeholder.rates
+            return RateEntry(date: .now, base: base, rates: cached)
         }
     }
 }

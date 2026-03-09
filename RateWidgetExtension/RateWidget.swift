@@ -19,7 +19,7 @@ struct RateWidget: Widget {
     let kind: String = "RateWidget"
 
     var body: some WidgetConfiguration {
-        StaticConfiguration(kind: kind, provider: RateTimelineProvider()) { entry in
+        AppIntentConfiguration(kind: kind, intent: RateConfigurationIntent.self, provider: RateTimelineProvider()) { entry in
             RateWidgetEntryView(entry: entry)
         }
         .configurationDisplayName("Exchange Rates")

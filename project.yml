@@ -24,6 +24,8 @@ targets:
         PRODUCT_NAME: CurrencyWidget
         MARKETING_VERSION: "1.0.0"
         CURRENT_PROJECT_VERSION: "1"
+    dependencies:
+      - target: RateWidgetExtension
 
   RateWidgetExtension:
     type: app-extension
@@ -39,7 +41,3 @@ targets:
         PRODUCT_NAME: RateWidgetExtension
         MARKETING_VERSION: "1.0.0"
         CURRENT_PROJECT_VERSION: "1"
-    dependencies:
-      - target: CurrencyWidget
-        embed: false
-        link: false

@@ -23,27 +23,35 @@ struct SmallRateWidgetView: View {
 
                     AreaMark(
                         x: .value("Date", point.date),
-                        y: .value("Rate", point.rate)
+                        yStart: .value("Min", yMinMax.first ?? 0),
+                        yEnd: .value("Rate", point.rate)
                     )
                     .interpolationMethod(.catmullRom)
-                    .foregroundStyle(
-                        .linearGradient(
-                            colors: [trendColor.opacity(0.2), trendColor.opacity(0.0)],
-                            startPoint: .top,
-                            endPoint: .bottom
-                        )
-                    )
+                    .foregroundStyle(trendColor.opacity(0.15))
                 }
                 .chartYScale(domain: yDomain)
                 .chartXAxis(.hidden)
-                .chartYAxis(.hidden)
+                .chartYAxis {
+                    AxisMarks(values: yMinMax) { _ in
+                        AxisGridLine(stroke: StrokeStyle(lineWidth: 0.5))
+                            .foregroundStyle(.white.opacity(0.15))
+                    }
+                }
+                .overlay(alignment: .topTrailing) {
+                    rateLabel(yMinMax.last)
+                }
+                .overlay(alignment: .bottomTrailing) {
+                    rateLabel(yMinMax.first)
+                }
+                .overlay(alignment: .bottomLeading) {
+                    Text(entry.date, style: .time)
+                        .font(.caption2)
+                        .foregroundStyle(.tertiary)
+                }
+                .frame(maxHeight: .infinity)
+            } else {
+                Spacer()
             }
-
-            Spacer(minLength: 0)
-
-            Text(entry.date, style: .time)
-                .font(.caption2)
-                .foregroundStyle(.tertiary)
         }
         .containerBackground(for: .widget) {
             Color.black
@@ -59,15 +67,34 @@ struct SmallRateWidgetView: View {
     private var yDomain: ClosedRange<Double> {
         paddedYDomain(for: entry.history)
     }
+
+    private var yMinMax: [Double] {
+        let rates = entry.history.map(\.rate)
+        guard let min = rates.min(), let max = rates.max() else { return [] }
+        return [min, max]
+    }
+
+    private func rateLabel(_ value: Double?) -> some View {
+        Group {
+            if let value {
+                Text(value, format: .number.precision(.fractionLength(2)))
+                    .font(.system(size: 8, design: .monospaced))
+                    .foregroundStyle(.white.opacity(0.5))
+                    .padding(.horizontal, 4)
+                    .padding(.vertical, 1)
+                    .background(.black.opacity(0.5))
+                    .cornerRadius(2)
+            }
+        }
+    }
 }
 
 struct MediumRateWidgetView: View {
     let entry: RateEntry
 
     var body: some View {
-        HStack(spacing: 12) {
-            // Left side: rate info
-            VStack(alignment: .leading, spacing: 4) {
+        VStack(alignment: .leading, spacing: 2) {
+            HStack(alignment: .firstTextBaseline, spacing: 8) {
                 Text("1 \(entry.base) = \(entry.currentRate, specifier: "%.2f") \(entry.target)")
                     .font(.system(.title3, design: .rounded, weight: .semibold))
                     .foregroundStyle(.white)
@@ -87,9 +114,8 @@ struct MediumRateWidgetView: View {
                     .font(.caption2)
                     .foregroundStyle(.tertiary)
             }
-            .frame(maxWidth: 100)
 
-            // Right side: chart
+            // Chart fills remaining vertical space
             if !entry.history.isEmpty {
                 Chart(entry.history) { point in
                     LineMark(
@@ -102,16 +128,11 @@ struct MediumRateWidgetView: View {
 
                     AreaMark(
                         x: .value("Date", point.date),
-                        y: .value("Rate", point.rate)
+                        yStart: .value("Min", yMinMax.first ?? 0),
+                        yEnd: .value("Rate", point.rate)
                     )
                     .interpolationMethod(.catmullRom)
-                    .foregroundStyle(
-                        .linearGradient(
-                            colors: [trendColor.opacity(0.2), trendColor.opacity(0.0)],
-                            startPoint: .top,
-                            endPoint: .bottom
-                        )
-                    )
+                    .foregroundStyle(trendColor.opacity(0.15))
                 }
                 .chartYScale(domain: yDomain)
                 .chartXAxis {
@@ -121,7 +142,21 @@ struct MediumRateWidgetView: View {
                             .foregroundStyle(.secondary)
                     }
                 }
-                .chartYAxis(.hidden)
+                .chartYAxis {
+                    AxisMarks(values: yMinMax) { _ in
+                        AxisGridLine(stroke: StrokeStyle(lineWidth: 0.5))
+                            .foregroundStyle(.white.opacity(0.15))
+                    }
+                }
+                .overlay(alignment: .topTrailing) {
+                    rateLabel(yMinMax.last)
+                }
+                .overlay(alignment: .bottomTrailing) {
+                    rateLabel(yMinMax.first)
+                }
+                .frame(maxHeight: .infinity)
+            } else {
+                Spacer()
             }
         }
         .containerBackground(for: .widget) {
@@ -137,6 +172,26 @@ struct MediumRateWidgetView: View {
 
     private var yDomain: ClosedRange<Double> {
         paddedYDomain(for: entry.history)
+    }
+
+    private var yMinMax: [Double] {
+        let rates = entry.history.map(\.rate)
+        guard let min = rates.min(), let max = rates.max() else { return [] }
+        return [min, max]
+    }
+
+    private func rateLabel(_ value: Double?) -> some View {
+        Group {
+            if let value {
+                Text(value, format: .number.precision(.fractionLength(2)))
+                    .font(.system(size: 8, design: .monospaced))
+                    .foregroundStyle(.white.opacity(0.5))
+                    .padding(.horizontal, 4)
+                    .padding(.vertical, 1)
+                    .background(.black.opacity(0.5))
+                    .cornerRadius(2)
+            }
+        }
     }
 
     private var yearPercentChange: Double? {

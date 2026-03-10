@@ -7,12 +7,9 @@ struct SmallRateWidgetView: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 4) {
-            Text("\(entry.base)/\(entry.target)")
-                .font(.caption2)
-                .foregroundStyle(.secondary)
-
-            Text(entry.currentRate, format: .number.precision(.fractionLength(2...4)))
-                .font(.system(.title2, design: .rounded, weight: .semibold))
+            Text("1 \(entry.base) = \(entry.currentRate, specifier: "%.2f") \(entry.target)")
+                .font(.system(.title3, design: .rounded, weight: .semibold))
+                .foregroundStyle(.white)
 
             if !entry.history.isEmpty {
                 Chart(entry.history) { point in
@@ -22,6 +19,7 @@ struct SmallRateWidgetView: View {
                     )
                     .interpolationMethod(.catmullRom)
                     .foregroundStyle(trendColor)
+                    .lineStyle(StrokeStyle(lineWidth: 2))
 
                     AreaMark(
                         x: .value("Date", point.date),
@@ -30,7 +28,7 @@ struct SmallRateWidgetView: View {
                     .interpolationMethod(.catmullRom)
                     .foregroundStyle(
                         .linearGradient(
-                            colors: [trendColor.opacity(0.3), trendColor.opacity(0.0)],
+                            colors: [trendColor.opacity(0.2), trendColor.opacity(0.0)],
                             startPoint: .top,
                             endPoint: .bottom
                         )
@@ -47,7 +45,9 @@ struct SmallRateWidgetView: View {
                 .font(.caption2)
                 .foregroundStyle(.tertiary)
         }
-        .containerBackground(.fill.tertiary, for: .widget)
+        .containerBackground(for: .widget) {
+            Color.black
+        }
     }
 
     private var trendColor: Color {
@@ -68,12 +68,9 @@ struct MediumRateWidgetView: View {
         HStack(spacing: 12) {
             // Left side: rate info
             VStack(alignment: .leading, spacing: 4) {
-                Text("\(entry.base)/\(entry.target)")
-                    .font(.caption)
-                    .foregroundStyle(.secondary)
-
-                Text(entry.currentRate, format: .number.precision(.fractionLength(2...4)))
-                    .font(.system(.title, design: .rounded, weight: .semibold))
+                Text("1 \(entry.base) = \(entry.currentRate, specifier: "%.2f") \(entry.target)")
+                    .font(.system(.title3, design: .rounded, weight: .semibold))
+                    .foregroundStyle(.white)
 
                 if let yearChange = yearPercentChange {
                     Text(yearChange, format: .number.precision(.fractionLength(2)).sign(strategy: .always()))
@@ -101,6 +98,7 @@ struct MediumRateWidgetView: View {
                     )
                     .interpolationMethod(.catmullRom)
                     .foregroundStyle(trendColor)
+                    .lineStyle(StrokeStyle(lineWidth: 2))
 
                     AreaMark(
                         x: .value("Date", point.date),
@@ -109,7 +107,7 @@ struct MediumRateWidgetView: View {
                     .interpolationMethod(.catmullRom)
                     .foregroundStyle(
                         .linearGradient(
-                            colors: [trendColor.opacity(0.3), trendColor.opacity(0.0)],
+                            colors: [trendColor.opacity(0.2), trendColor.opacity(0.0)],
                             startPoint: .top,
                             endPoint: .bottom
                         )
@@ -120,12 +118,15 @@ struct MediumRateWidgetView: View {
                     AxisMarks(values: .stride(by: .month)) { value in
                         AxisValueLabel(format: .dateTime.month(.abbreviated))
                             .font(.system(size: 8))
+                            .foregroundStyle(.secondary)
                     }
                 }
                 .chartYAxis(.hidden)
             }
         }
-        .containerBackground(.fill.tertiary, for: .widget)
+        .containerBackground(for: .widget) {
+            Color.black
+        }
     }
 
     private var trendColor: Color {

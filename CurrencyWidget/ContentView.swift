@@ -48,12 +48,8 @@ struct ContentView: View {
                     // Header
                     HStack(alignment: .firstTextBaseline) {
                         VStack(alignment: .leading, spacing: 4) {
-                            Text("\(base)/\(target)")
-                                .font(.headline)
-                                .foregroundStyle(.secondary)
-
-                            Text(currentRate, format: .number.precision(.fractionLength(2...4)))
-                                .font(.system(.largeTitle, design: .rounded, weight: .semibold))
+                            Text("1 \(base) = \(currentRate, specifier: "%.2f") \(target)")
+                                .font(.system(.title, design: .rounded, weight: .semibold))
 
                             if let yearChange = yearPercentChange {
                                 HStack(spacing: 2) {
@@ -77,6 +73,7 @@ struct ContentView: View {
                             )
                             .interpolationMethod(.catmullRom)
                             .foregroundStyle(trendColor)
+                            .lineStyle(StrokeStyle(lineWidth: 2))
 
                             AreaMark(
                                 x: .value("Date", point.date),
@@ -85,7 +82,7 @@ struct ContentView: View {
                             .interpolationMethod(.catmullRom)
                             .foregroundStyle(
                                 .linearGradient(
-                                    colors: [trendColor.opacity(0.3), trendColor.opacity(0.0)],
+                                    colors: [trendColor.opacity(0.2), trendColor.opacity(0.0)],
                                     startPoint: .top,
                                     endPoint: .bottom
                                 )
@@ -94,14 +91,18 @@ struct ContentView: View {
                         .chartYScale(domain: yDomain)
                         .chartXAxis {
                             AxisMarks(values: .stride(by: .month)) { _ in
-                                AxisGridLine()
+                                AxisGridLine(stroke: StrokeStyle(lineWidth: 0.5))
+                                    .foregroundStyle(Color.white.opacity(0.1))
                                 AxisValueLabel(format: .dateTime.month(.abbreviated))
+                                    .foregroundStyle(.secondary)
                             }
                         }
                         .chartYAxis {
                             AxisMarks { _ in
-                                AxisGridLine()
+                                AxisGridLine(stroke: StrokeStyle(lineWidth: 0.5))
+                                    .foregroundStyle(Color.white.opacity(0.1))
                                 AxisValueLabel()
+                                    .foregroundStyle(.secondary)
                             }
                         }
                         .padding(.horizontal)
@@ -113,6 +114,8 @@ struct ContentView: View {
             }
         }
         .frame(minWidth: 380, minHeight: 300)
+        .background(Color.black)
+        .preferredColorScheme(.dark)
         .task { await loadData() }
     }
 

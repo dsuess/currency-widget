@@ -24,18 +24,23 @@ struct RateTimelineProvider: AppIntentTimelineProvider {
 
     private func fetchEntry(for configuration: RateConfigurationIntent) async -> RateEntry {
         let base = configuration.resolvedBase
-        let symbols = configuration.resolvedTargets
+        let target = configuration.resolvedTarget
 
         do {
-            let response = try await ExchangeRateService.fetchRates(base: base, symbols: symbols)
-            let rates = response.rates
-                .map { CurrencyRate(code: $0.key, rate: $0.value) }
-                .sorted { $0.code < $1.code }
-            RateCache.save(rates)
-            return RateEntry(date: .now, base: response.base, rates: rates)
+            let (currentRate, history) = try await ExchangeRateService.fetchTrailingYearSeries(
+                base: base,
+                symbol: target
+            )
+            RateCache.saveTimeSeries(history, base: base, target: target)
+            RateCache.saveCurrentRate(currentRate, base: base, target: target)
+            return RateEntry(date: .now, base: base, target: target, currentRate: currentRate, history: history)
         } catch {
-            let cached = RateCache.load() ?? RateEntry.placeholder.rates
-            return RateEntry(date: .now, base: base, rates: cached)
+            let cachedHistory = RateCache.loadTimeSeries(base: base, target: target) ?? []
+            let cachedRate = RateCache.loadCurrentRate(base: base, target: target) ?? cachedHistory.last?.rate ?? 0
+            if cachedRate > 0 {
+                return RateEntry(date: .now, base: base, target: target, currentRate: cachedRate, history: cachedHistory)
+            }
+            return .placeholder
         }
     }
 }

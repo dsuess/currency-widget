@@ -22,6 +22,10 @@ kill:
 # Rebuild: kill running instances, then build fresh
 rebuild: kill build
 
+# Build and run the app
+run: build
+    open "$(xcodebuild -project {{project}} -scheme {{app_name}} -configuration {{config}} -showBuildSettings 2>/dev/null | grep ' BUILT_PRODUCTS_DIR' | awk '{print $3}')/{{app_name}}.app"
+
 # Clean build artifacts
 clean:
     xcodebuild -project {{project}} -scheme {{app_name}} -configuration {{config}} clean

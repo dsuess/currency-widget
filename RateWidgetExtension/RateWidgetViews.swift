@@ -1,23 +1,44 @@
 import SwiftUI
 import WidgetKit
+import Charts
 
 struct SmallRateWidgetView: View {
     let entry: RateEntry
 
     var body: some View {
         VStack(alignment: .leading, spacing: 4) {
-            Text("Base: \(entry.base)")
+            Text("\(entry.base)/\(entry.target)")
                 .font(.caption2)
                 .foregroundStyle(.secondary)
 
-            ForEach(entry.rates.prefix(3)) { rate in
-                HStack {
-                    Text(rate.code)
-                        .font(.system(.caption, design: .monospaced, weight: .semibold))
-                    Spacer()
-                    Text(rate.rate, format: .number.precision(.fractionLength(2...4)))
-                        .font(.system(.caption, design: .monospaced))
+            Text(entry.currentRate, format: .number.precision(.fractionLength(2...4)))
+                .font(.system(.title2, design: .rounded, weight: .semibold))
+
+            if !entry.history.isEmpty {
+                Chart(entry.history) { point in
+                    LineMark(
+                        x: .value("Date", point.date),
+                        y: .value("Rate", point.rate)
+                    )
+                    .interpolationMethod(.catmullRom)
+                    .foregroundStyle(trendColor)
+
+                    AreaMark(
+                        x: .value("Date", point.date),
+                        y: .value("Rate", point.rate)
+                    )
+                    .interpolationMethod(.catmullRom)
+                    .foregroundStyle(
+                        .linearGradient(
+                            colors: [trendColor.opacity(0.3), trendColor.opacity(0.0)],
+                            startPoint: .top,
+                            endPoint: .bottom
+                        )
+                    )
                 }
+                .chartYScale(domain: yDomain)
+                .chartXAxis(.hidden)
+                .chartYAxis(.hidden)
             }
 
             Spacer(minLength: 0)
@@ -27,6 +48,16 @@ struct SmallRateWidgetView: View {
                 .foregroundStyle(.tertiary)
         }
         .containerBackground(.fill.tertiary, for: .widget)
+    }
+
+    private var trendColor: Color {
+        guard let first = entry.history.first?.rate,
+              let last = entry.history.last?.rate else { return .blue }
+        return last >= first ? .green : .red
+    }
+
+    private var yDomain: ClosedRange<Double> {
+        paddedYDomain(for: entry.history)
     }
 }
 
@@ -34,37 +65,89 @@ struct MediumRateWidgetView: View {
     let entry: RateEntry
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 4) {
-            Text("Base: \(entry.base)")
-                .font(.caption2)
-                .foregroundStyle(.secondary)
+        HStack(spacing: 12) {
+            // Left side: rate info
+            VStack(alignment: .leading, spacing: 4) {
+                Text("\(entry.base)/\(entry.target)")
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
 
-            let columns = stride(from: 0, to: entry.rates.count, by: 3).map {
-                Array(entry.rates.prefix(6).dropFirst($0).prefix(3))
+                Text(entry.currentRate, format: .number.precision(.fractionLength(2...4)))
+                    .font(.system(.title, design: .rounded, weight: .semibold))
+
+                if let yearChange = yearPercentChange {
+                    Text(yearChange, format: .number.precision(.fractionLength(2)).sign(strategy: .always()))
+                        .font(.system(.caption, design: .monospaced, weight: .medium))
+                        .foregroundStyle(yearChange >= 0 ? .green : .red)
+                    + Text("%")
+                        .font(.system(.caption, design: .monospaced, weight: .medium))
+                        .foregroundStyle(yearChange >= 0 ? .green : .red)
+                }
+
+                Spacer(minLength: 0)
+
+                Text(entry.date, style: .time)
+                    .font(.caption2)
+                    .foregroundStyle(.tertiary)
             }
+            .frame(maxWidth: 100)
 
-            HStack(alignment: .top, spacing: 16) {
-                ForEach(columns, id: \.first?.code) { column in
-                    VStack(spacing: 4) {
-                        ForEach(column) { rate in
-                            HStack {
-                                Text(rate.code)
-                                    .font(.system(.caption, design: .monospaced, weight: .semibold))
-                                Spacer()
-                                Text(rate.rate, format: .number.precision(.fractionLength(2...4)))
-                                    .font(.system(.caption, design: .monospaced))
-                            }
-                        }
+            // Right side: chart
+            if !entry.history.isEmpty {
+                Chart(entry.history) { point in
+                    LineMark(
+                        x: .value("Date", point.date),
+                        y: .value("Rate", point.rate)
+                    )
+                    .interpolationMethod(.catmullRom)
+                    .foregroundStyle(trendColor)
+
+                    AreaMark(
+                        x: .value("Date", point.date),
+                        y: .value("Rate", point.rate)
+                    )
+                    .interpolationMethod(.catmullRom)
+                    .foregroundStyle(
+                        .linearGradient(
+                            colors: [trendColor.opacity(0.3), trendColor.opacity(0.0)],
+                            startPoint: .top,
+                            endPoint: .bottom
+                        )
+                    )
+                }
+                .chartYScale(domain: yDomain)
+                .chartXAxis {
+                    AxisMarks(values: .stride(by: .month)) { value in
+                        AxisValueLabel(format: .dateTime.month(.abbreviated))
+                            .font(.system(size: 8))
                     }
                 }
+                .chartYAxis(.hidden)
             }
-
-            Spacer(minLength: 0)
-
-            Text(entry.date, style: .time)
-                .font(.caption2)
-                .foregroundStyle(.tertiary)
         }
         .containerBackground(.fill.tertiary, for: .widget)
     }
+
+    private var trendColor: Color {
+        guard let first = entry.history.first?.rate,
+              let last = entry.history.last?.rate else { return .blue }
+        return last >= first ? .green : .red
+    }
+
+    private var yDomain: ClosedRange<Double> {
+        paddedYDomain(for: entry.history)
+    }
+
+    private var yearPercentChange: Double? {
+        guard let first = entry.history.first?.rate, first > 0 else { return nil }
+        return ((entry.currentRate - first) / first) * 100
+    }
+}
+
+private func paddedYDomain(for history: [RateDataPoint]) -> ClosedRange<Double> {
+    let rates = history.map(\.rate)
+    let min = rates.min() ?? 0
+    let max = rates.max() ?? 1
+    let padding = (max - min) * 0.1
+    return (min - padding)...(max + padding)
 }

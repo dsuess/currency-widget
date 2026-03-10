@@ -7,6 +7,19 @@ struct ExchangeRateResponse: Codable {
     let rates: [String: Double]
 }
 
+struct TimeSeriesResponse: Codable {
+    let base: String
+    let start_date: String
+    let end_date: String
+    let rates: [String: [String: Double]]
+}
+
+struct RateDataPoint: Identifiable, Codable {
+    var id: Date { date }
+    let date: Date
+    let rate: Double
+}
+
 struct CurrencyRate: Identifiable, Codable {
     var id: String { code }
     let code: String
@@ -16,18 +29,25 @@ struct CurrencyRate: Identifiable, Codable {
 struct RateEntry: TimelineEntry {
     let date: Date
     let base: String
-    let rates: [CurrencyRate]
+    let target: String
+    let currentRate: Double
+    let history: [RateDataPoint]
 
-    static let placeholder = RateEntry(
-        date: .now,
-        base: "EUR",
-        rates: [
-            CurrencyRate(code: "USD", rate: 1.0856),
-            CurrencyRate(code: "GBP", rate: 0.8562),
-            CurrencyRate(code: "JPY", rate: 161.42),
-            CurrencyRate(code: "CHF", rate: 0.9412),
-            CurrencyRate(code: "CAD", rate: 1.4723),
-            CurrencyRate(code: "AUD", rate: 1.6584),
-        ]
-    )
+    static let placeholder: RateEntry = {
+        let calendar = Calendar.current
+        let today = Date()
+        let history = (0..<365).reversed().compactMap { daysAgo -> RateDataPoint? in
+            guard let date = calendar.date(byAdding: .day, value: -daysAgo, to: today) else { return nil }
+            let base = 1.0856
+            let variation = sin(Double(daysAgo) * 0.1) * 0.03
+            return RateDataPoint(date: date, rate: base + variation)
+        }
+        return RateEntry(
+            date: .now,
+            base: "EUR",
+            target: "USD",
+            currentRate: 1.0856,
+            history: history
+        )
+    }()
 }

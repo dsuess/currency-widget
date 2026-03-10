@@ -22,8 +22,8 @@ struct RateWidget: Widget {
         AppIntentConfiguration(kind: kind, intent: RateConfigurationIntent.self, provider: RateTimelineProvider()) { entry in
             RateWidgetEntryView(entry: entry)
         }
-        .configurationDisplayName("Exchange Rates")
-        .description("Live currency exchange rates from ECB.")
+        .configurationDisplayName("Currency Rate")
+        .description("Live exchange rate with YTD chart.")
         .supportedFamilies([.systemSmall, .systemMedium])
     }
 }

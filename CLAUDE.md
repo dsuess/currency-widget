@@ -16,6 +16,11 @@ xcodebuild -project CurrencyWidget.xcodeproj -scheme RateWidgetExtension -config
 - **RateWidgetExtension/** — WidgetKit extension (small + medium families)
 - **Shared/** — Models, networking, caching (compiled into both targets)
 
+## Workflow
+
+- Always run `just rebuild` after making changes to verify the build and restart the app.
+- Always update both the small and medium widget views together when making UI changes.
+
 ## Key Details
 
 - API: `https://api.frankfurter.dev/v1/latest` (free, no key required)
